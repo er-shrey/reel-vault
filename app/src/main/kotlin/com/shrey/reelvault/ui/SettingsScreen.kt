@@ -151,7 +151,7 @@ fun SettingsTab(nav: Nav) {
             Item("Export as CSV", "Open in a spreadsheet") { exportCsv.launch("reelvault-$stamp.csv") }
 
             Header("About")
-            Item("ReelVault 0.1.0", "Your reels, saved on your phone. No account, no server, no tracking. " +
+            Item("ReelVault 0.1.1", "Your reels, saved on your phone. No account, no server, no tracking. " +
                 "Reels are fetched the way a logged-out browser sees them; private reels keep their link and whatever details are public.") {}
         }
     }

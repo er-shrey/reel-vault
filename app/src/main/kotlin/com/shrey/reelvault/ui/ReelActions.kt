@@ -31,13 +31,16 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.launch
 
 @Composable
 fun NotesDialog(initial: String?, onDismiss: () -> Unit, onSave: (String) -> Unit) {
-    var text by remember { mutableStateOf(initial.orEmpty()) }
+    // Cursor at the end, so editing a note continues it instead of typing in front of it.
+    var text by remember { mutableStateOf(initial.orEmpty().let { TextFieldValue(it, TextRange(it.length)) }) }
     AlertDialog(
         onDismissRequest = onDismiss,
         title = { Text("Why did I save this?") },
@@ -45,7 +48,7 @@ fun NotesDialog(initial: String?, onDismiss: () -> Unit, onSave: (String) -> Uni
             OutlinedTextField(text, { text = it }, Modifier.fillMaxWidth().heightIn(min = 120.dp),
                 placeholder = { Text("Good UI animation, try this recipe, business idea…") })
         },
-        confirmButton = { TextButton({ onSave(text); onDismiss() }) { Text("Save") } },
+        confirmButton = { TextButton({ onSave(text.text); onDismiss() }) { Text("Save") } },
         dismissButton = { TextButton(onDismiss) { Text("Cancel") } },
     )
 }
@@ -53,12 +56,12 @@ fun NotesDialog(initial: String?, onDismiss: () -> Unit, onSave: (String) -> Uni
 @Composable
 fun TextInputDialog(title: String, label: String, initial: String = "", confirm: String = "Save",
                     onDismiss: () -> Unit, onConfirm: (String) -> Unit) {
-    var text by remember { mutableStateOf(initial) }
+    var text by remember { mutableStateOf(TextFieldValue(initial, TextRange(initial.length))) }
     AlertDialog(
         onDismissRequest = onDismiss,
         title = { Text(title) },
         text = { OutlinedTextField(text, { text = it }, label = { Text(label) }, singleLine = true, modifier = Modifier.fillMaxWidth()) },
-        confirmButton = { TextButton({ if (text.isNotBlank()) { onConfirm(text.trim()); onDismiss() } }) { Text(confirm) } },
+        confirmButton = { TextButton({ if (text.text.isNotBlank()) { onConfirm(text.text.trim()); onDismiss() } }) { Text(confirm) } },
         dismissButton = { TextButton(onDismiss) { Text("Cancel") } },
     )
 }

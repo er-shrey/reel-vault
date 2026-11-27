@@ -191,6 +191,14 @@ interface ReelDao {
     fun observeCategoryCounts(): Flow<List<NameCount>>
 
     @Query("""
+        SELECT r.category AS name, COUNT(*) AS count,
+          (SELECT r2.thumbnailPath FROM reels r2 WHERE r2.category = r.category AND r2.thumbnailPath IS NOT NULL
+            ORDER BY r2.savedAt DESC LIMIT 1) AS coverThumb
+        FROM reels r GROUP BY r.category ORDER BY count DESC
+    """)
+    fun observeCategoryStats(): Flow<List<CategoryStat>>
+
+    @Query("""
         SELECT audioId, MAX(audioTitle) AS title, MAX(audioArtist) AS artist, COUNT(*) AS count
         FROM reels WHERE audioId IS NOT NULL GROUP BY audioId HAVING count > 1 ORDER BY count DESC LIMIT 10
     """)

@@ -146,6 +146,8 @@ data class CreatorStat(
 
 data class NameCount(val name: String, val count: Int)
 
+data class CategoryStat(val name: String, val count: Int, val coverThumb: String?)
+
 data class AudioStat(val audioId: String, val title: String?, val artist: String?, val count: Int)
 
 data class CollectionStat(

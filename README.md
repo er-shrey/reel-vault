@@ -5,6 +5,24 @@ Instagram to ReelVault and it downloads the video, the creator, caption,
 hashtags and audio, then files it by creator, category and your own collections.
 Everything stays on the phone. No account, no server, no tracking.
 
+<table>
+  <tr>
+    <td align="center"><img src="docs/screenshots/feed.jpg" width="240" alt="Feed"><br><sub>Feed of saved reels</sub></td>
+    <td align="center"><img src="docs/screenshots/share.jpg" width="240" alt="Share card"><br><sub>Share from Instagram</sub></td>
+    <td align="center"><img src="docs/screenshots/library.jpg" width="240" alt="Library"><br><sub>Library and search</sub></td>
+  </tr>
+  <tr>
+    <td align="center"><img src="docs/screenshots/creator.jpg" width="240" alt="Creator page"><br><sub>Reels by creator</sub></td>
+    <td align="center"><img src="docs/screenshots/collections.jpg" width="240" alt="Collections"><br><sub>Collections and categories</sub></td>
+    <td align="center"><img src="docs/screenshots/insights.jpg" width="240" alt="Insights"><br><sub>Insights</sub></td>
+  </tr>
+  <tr>
+    <td align="center"><img src="docs/screenshots/details.jpg" width="240" alt="Reel details"><br><sub>Reel details</sub></td>
+    <td></td>
+    <td></td>
+  </tr>
+</table>
+
 ## What it does
 
 - **Share to save.** Instagram → Share → *Save to ReelVault*. A small card shows

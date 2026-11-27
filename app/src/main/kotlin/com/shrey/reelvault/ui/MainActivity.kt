@@ -55,7 +55,11 @@ class MainActivity : ComponentActivity() {
     private var openReelId by mutableStateOf<String?>(null)
 
     override fun onCreate(savedInstanceState: Bundle?) {
-        enableEdgeToEdge()
+        // Dark-first app: light bar icons even when the phone is in light mode.
+        enableEdgeToEdge(
+            statusBarStyle = androidx.activity.SystemBarStyle.dark(android.graphics.Color.TRANSPARENT),
+            navigationBarStyle = androidx.activity.SystemBarStyle.dark(android.graphics.Color.TRANSPARENT),
+        )
         super.onCreate(savedInstanceState)
         openReelId = intent?.getStringExtra(EXTRA_REEL_ID)
         setContent { ReelVaultTheme { AppRoot(openReelId) { openReelId = null } } }

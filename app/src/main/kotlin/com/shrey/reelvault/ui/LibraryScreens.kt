@@ -196,7 +196,7 @@ private fun CollectionsList(nav: Nav) {
     val app = appContext()
     val scope = rememberCoroutineScope()
     val custom by app.repository.dao.observeCollectionStats().collectAsState(emptyList())
-    val categories by app.repository.dao.observeCategoryCounts().collectAsState(emptyList())
+    val categories by app.repository.dao.observeCategoryStats().collectAsState(emptyList())
     var creating by remember { mutableStateOf(false) }
     LazyVerticalGrid(
         GridCells.Fixed(2), Modifier.fillMaxSize(),
@@ -217,7 +217,7 @@ private fun CollectionsList(nav: Nav) {
         }
         item(span = { GridItemSpan(2) }) { SectionTitle("Auto categories", Modifier.padding(top = 8.dp)) }
         items(categories, key = { "cat-" + it.name }) { c ->
-            CollectionCard(c.name, c.count, null) { nav.controller.openList(c.name, ReelQuery(category = c.name)) }
+            CollectionCard(c.name, c.count, c.coverThumb) { nav.controller.openList(c.name, ReelQuery(category = c.name)) }
         }
     }
     if (creating) {
@@ -402,7 +402,7 @@ fun CreatorScreen(nav: Nav, id: String) {
                             }
                             TextButton({ c?.profileUrl?.let { ctx.openUrl(it) } }) { Text("Open on Instagram") }
                             TextButton({ sort = if (sort == Sort.NEWEST) Sort.OLDEST else Sort.NEWEST }) {
-                                Text(if (sort == Sort.NEWEST) "Newest first" else "Oldest first")
+                                Text(if (sort == Sort.NEWEST) "Newest" else "Oldest")
                             }
                         }
                         if (tags.isNotEmpty()) {
