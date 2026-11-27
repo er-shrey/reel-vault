@@ -6,7 +6,9 @@ import android.graphics.Bitmap
 import android.view.View
 import android.webkit.CookieManager
 import android.webkit.WebResourceError
+import android.util.Log
 import android.webkit.WebResourceRequest
+import android.webkit.WebResourceResponse
 import android.webkit.WebSettings
 import android.webkit.WebView
 import android.webkit.WebViewClient
@@ -18,6 +20,7 @@ import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import org.json.JSONObject
 import org.json.JSONTokener
+import java.io.ByteArrayInputStream
 import kotlin.coroutines.resume
 
 /** What the public reel page tells a logged-out visitor. Every field may be missing. */
@@ -74,6 +77,7 @@ class ReelExtractor(private val context: Context) {
     private suspend fun runPage(shortcode: String, timeoutMs: Long): ExtractOutcome {
         val web = WebView(context.applicationContext)
         var mainFrameError: String? = null
+        var blockedMedia = 0
         try {
             web.settings.apply {
                 javaScriptEnabled = true
@@ -86,6 +90,17 @@ class ReelExtractor(private val context: Context) {
             CookieManager.getInstance().setAcceptThirdPartyCookies(web, false)
             web.webViewClient = object : WebViewClient() {
                 override fun onPageStarted(view: WebView?, url: String?, favicon: Bitmap?) {}
+
+                // The reel page starts its own video player. It must never make a sound
+                // (it would play over Instagram) or spend data on a second copy of the
+                // video, so every media request is answered with an empty response. The
+                // data we read is in the page HTML, not in these requests.
+                override fun shouldInterceptRequest(view: WebView?, request: WebResourceRequest?): WebResourceResponse? {
+                    val url = request?.url ?: return null
+                    if (!isMediaRequest(url.host, url.path)) return null
+                    blockedMedia++
+                    return WebResourceResponse("text/plain", "utf-8", 204, "No Content", emptyMap(), ByteArrayInputStream(ByteArray(0)))
+                }
                 override fun onReceivedError(view: WebView?, request: WebResourceRequest?, error: WebResourceError?) {
                     if (request?.isForMainFrame == true) mainFrameError = error?.description?.toString() ?: "page error"
                 }
@@ -110,12 +125,13 @@ class ReelExtractor(private val context: Context) {
                 val meta = evaluate(web, shortcode) ?: continue
                 if (meta.fromPageData) return ExtractOutcome.Found(meta)
                 ogOnly = meta
-                // Give the full page data a few more seconds, then settle for the preview tags.
-                if (System.currentTimeMillis() - started > 10_000) break
+                // Give the full page data more time, then settle for the preview tags.
+                if (System.currentTimeMillis() - started > 15_000) break
             }
             return ogOnly?.let { ExtractOutcome.Found(it) }
                 ?: ExtractOutcome.Transient("Timed out reading the reel page.")
         } finally {
+            Log.d(TAG, "extract done, blocked $blockedMedia media requests")
             web.stopLoading()
             web.destroy()
         }
@@ -123,11 +139,25 @@ class ReelExtractor(private val context: Context) {
 
     private suspend fun evaluate(web: WebView, shortcode: String): ReelMeta? =
         suspendCancellableCoroutine { cont ->
-            val call = "($script)(${JSONObject.quote(shortcode)})"
+            // Belt and braces next to the request blocking: silence any media element.
+            val call = "$SILENCE_MEDIA;($script)(${JSONObject.quote(shortcode)})"
             web.evaluateJavascript(call) { raw -> cont.resume(parse(raw)) }
         }
 
     companion object {
+        private const val TAG = "ReelVault"
+        private const val SILENCE_MEDIA =
+            "document.querySelectorAll('video,audio').forEach(function(m){try{m.muted=true;m.volume=0;m.pause();}catch(e){}})"
+
+        private val mediaExt = Regex("""\.(mp4|m4a|m4v|webm|mp3|aac|ts|m3u8|mpd)$""", RegexOption.IGNORE_CASE)
+
+        /** Video/audio files from Instagram's CDNs; page scripts and data still load. */
+        fun isMediaRequest(host: String?, path: String?): Boolean {
+            val h = host?.lowercase() ?: return false
+            if (!(h.endsWith("fbcdn.net") || h.endsWith("cdninstagram.com"))) return false
+            return mediaExt.containsMatchIn(path.orEmpty())
+        }
+
         fun desktopSiteUserAgent(mobile: String): String {
             val chrome = Regex("""Chrome/([\d.]+)""").find(mobile)?.groupValues?.get(1) ?: "130.0.0.0"
             return "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/$chrome Safari/537.36"

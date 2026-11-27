@@ -84,3 +84,12 @@ class RealCaptionCategoryTest {
     @Test fun langursAreNature() = assertThat(cat("Gee's golden langurs are anything but camera-shy. These canopy dwellers are featured among our 25 Pictures of the Year.")).isEqualTo("Nature")
     @Test fun nationalParkIsNature() = assertThat(cat("Much of the land in Cape Froward, Chile, is untamed and it's set to remain that way when it becomes the 19th national park in Patagonia's Route of Parks.")).isEqualTo("Nature")
 }
+
+class MediaBlockTest {
+    private fun blocked(url: String) = java.net.URI(url).let { com.shrey.reelvault.fetch.ReelExtractor.isMediaRequest(it.host, it.path) }
+    @Test fun blocksCdnVideo() = assertThat(blocked("https://instagram.fbho3-4.fna.fbcdn.net/o1/v/t2/f2/m86/AQOt.mp4?_nc_cat=100&bytestart=0")).isTrue()
+    @Test fun blocksCdnAudio() = assertThat(blocked("https://scontent.cdninstagram.com/v/t16/abc.m4a")).isTrue()
+    @Test fun keepsPageScripts() = assertThat(blocked("https://static.cdninstagram.com/rsrc.php/v4/yX/r/abc.js")).isFalse()
+    @Test fun keepsPageItself() = assertThat(blocked("https://www.instagram.com/reel/DgN6x6TA1cc/")).isFalse()
+    @Test fun ignoresOtherHosts() = assertThat(blocked("https://example.com/video.mp4")).isFalse()
+}

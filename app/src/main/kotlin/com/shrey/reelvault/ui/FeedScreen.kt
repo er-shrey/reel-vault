@@ -224,7 +224,9 @@ private fun FeedPager(
         if (file != null && file.exists()) {
             player.setMediaItem(MediaItem.fromUri(Uri.fromFile(file)))
             player.prepare()
-            player.playWhenReady = settings?.autoplay != false
+            // A download finishing while the app is in the background changes the
+            // current reel's file; that must not start sound behind another app.
+            player.playWhenReady = settings?.autoplay != false && lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED)
         } else {
             player.stop(); player.clearMediaItems()
         }

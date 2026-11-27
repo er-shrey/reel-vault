@@ -56,6 +56,12 @@ class SaveWorker(context: Context, params: WorkerParameters) : CoroutineWorker(c
         }
 
         val updated = repo.applyMeta(id, meta) ?: return Result.success()
+        // Only the link-preview tags came through: the page didn't finish loading its
+        // data (slow network, busy phone). Keep what we have and try again shortly.
+        if (!meta.fromPageData && !storage.exists(updated.videoPath) && runAttemptCount < MAX_ATTEMPTS - 1) {
+            repo.setStatus(id, video = VideoStatus.PENDING, error = "Page didn't finish loading; trying again")
+            return Result.retry()
+        }
         val downloader = app.downloader
 
         // Thumbnail and creator picture are best-effort.
